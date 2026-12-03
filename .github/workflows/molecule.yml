@@ -47,9 +47,9 @@ jobs:
       matrix:
         distro:
           - image: "docker-molecule-images"
-            tag: "debian12"
-          - image: "docker-molecule-images"
             tag: "debian13"
+          - image: "docker-molecule-images"
+            tag: "debian12"
           - image: "docker-molecule-images"
             tag: "ubuntu2204"
           - image: "docker-molecule-images"
