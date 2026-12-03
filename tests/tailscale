@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+case "$*" in
+    'status --json --peers=false')
+        printf '{"BackendState":"%s"}\n' "$(cat "$TAILSCALE_FIXTURE/state")"
+        ;;
+    'up --auth-key=file:/dev/stdin --timeout=60s --accept-routes=false --advertise-routes= --advertise-exit-node=false --ssh=false --hostname=fixture-node --advertise-tags=tag:web,tag:linux')
+        test "$(cat)" = fixture-only-key
+        printf up >> "$TAILSCALE_FIXTURE/calls"
+        printf Running > "$TAILSCALE_FIXTURE/state"
+        ;;
+    *)
+        exit 2
+        ;;
+esac

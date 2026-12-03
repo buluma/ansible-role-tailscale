@@ -1,0 +1,80 @@
+---
+- name: Test enrollment against a disposable CLI fixture
+  hosts: all
+  gather_facts: false
+  vars:
+    tailscale_auth_key: fixture-only-key
+    tailscale_hostname: fixture-node
+    tailscale_tags:
+      - tag:web
+      - tag:linux
+  tasks:
+    - name: Create fixture directory
+      ansible.builtin.tempfile:
+        state: directory
+      register: tailscale_fixture
+
+    - name: Exercise enrollment state transitions
+      environment:
+        PATH: "{{ tailscale_fixture.path }}:/usr/bin:/bin"
+        TAILSCALE_FIXTURE: "{{ tailscale_fixture.path }}"
+      block:
+        - name: Install fixture CLI
+          ansible.builtin.copy:
+            src: tailscale
+            dest: "{{ tailscale_fixture.path }}/tailscale"
+            mode: "0700"
+
+        - name: Exercise enrolled and inactive states
+          ansible.builtin.include_tasks: preserve.yml
+          loop:
+            - Running
+            - Stopped
+            - NeedsMachineAuth
+            - Starting
+          loop_control:
+            loop_var: tailscale_fixture_state
+
+        - name: Set fixture to require login
+          ansible.builtin.copy:
+            content: NeedsLogin
+            dest: "{{ tailscale_fixture.path }}/state"
+            mode: "0600"
+
+        - name: Dry-run enrollment without invoking up
+          ansible.builtin.include_tasks:
+            file: ../tasks/enroll.yml
+            apply:
+              check_mode: true
+
+        - name: Verify dry run did not invoke up
+          ansible.builtin.command:
+            argv:
+              - test
+              - "!"
+              - -e
+              - "{{ tailscale_fixture.path }}/calls"
+          changed_when: false
+
+        - name: Enroll fixture
+          ansible.builtin.include_tasks: ../tasks/enroll.yml
+
+        - name: Re-run enrollment after success with no key
+          ansible.builtin.include_tasks: ../tasks/enroll.yml
+          vars:
+            tailscale_auth_key: ""
+
+        - name: Read fixture call count
+          ansible.builtin.slurp:
+            src: "{{ tailscale_fixture.path }}/calls"
+          register: tailscale_fixture_calls
+
+        - name: Verify only the initial run passed valid enrollment arguments
+          ansible.builtin.assert:
+            that:
+              - tailscale_fixture_calls.content | b64decode == 'up'
+      always:
+        - name: Remove fixture
+          ansible.builtin.file:
+            path: "{{ tailscale_fixture.path }}"
+            state: absent

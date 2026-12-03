@@ -1,0 +1,11 @@
+---
+- name: Set fixture state
+  ansible.builtin.copy:
+    content: "{{ tailscale_fixture_state }}"
+    dest: "{{ tailscale_fixture.path }}/state"
+    mode: "0600"
+
+- name: Preserve existing enrollment
+  ansible.builtin.include_tasks: ../tasks/enroll.yml
+  vars:
+    tailscale_auth_key: ""

@@ -1,0 +1,5 @@
+---
+tailscale_enroll: false
+tailscale_auth_key: ""
+tailscale_hostname: ""
+tailscale_tags: []

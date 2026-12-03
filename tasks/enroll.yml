@@ -1,0 +1,48 @@
+---
+- name: Check Tailscale enrollment state
+  ansible.builtin.command:
+    argv:
+      - tailscale
+      - status
+      - --json
+      - --peers=false
+  register: tailscale_status
+  changed_when: false
+  become: true
+  check_mode: false
+
+- name: Enroll a node that requires login
+  when:
+    - not ansible_check_mode
+    - (tailscale_status.stdout | from_json).BackendState == 'NeedsLogin'
+  become: true
+  vars:
+    ansible_pipelining: true
+    ansible_ssh_pipelining: true
+  block:
+    - name: Verify enrollment can send the key without a remote module file
+      ansible.builtin.assert:
+        that:
+          - ansible_connection | default('ssh') in ['ssh', 'ansible.builtin.ssh']
+          - ansible_become_method | default('sudo') in ['sudo', 'ansible.builtin.sudo']
+          - ansible_ssh_pipelining | bool
+          - not lookup('ansible.builtin.config', 'DEFAULT_KEEP_REMOTE_FILES')
+        fail_msg: Tailscale enrollment requires pipelined OpenSSH with sudo and remote module file retention disabled.
+
+    - name: Check that an enrollment key was supplied
+      ansible.builtin.assert:
+        that:
+          - tailscale_auth_key | default('') | trim | length > 0
+      no_log: true
+
+    - name: Pass the auth key to Tailscale on standard input
+      ansible.builtin.command:
+        argv: >-
+          {{ ['tailscale', 'up', '--auth-key=file:/dev/stdin', '--timeout=60s',
+              '--accept-routes=false', '--advertise-routes=', '--advertise-exit-node=false', '--ssh=false']
+             + (['--hostname=' ~ tailscale_hostname] if tailscale_hostname else [])
+             + (['--advertise-tags=' ~ (tailscale_tags | join(','))] if tailscale_tags else []) }}
+        stdin: "{{ tailscale_auth_key }}"
+        stdin_add_newline: false
+      changed_when: true
+      no_log: true
