@@ -33,7 +33,7 @@ The machine needs to be prepared. In CI this is done using [`molecule/default/pr
 
 ## Usage
 
-Install Tailscale from its stable APT repository using a repository-scoped signing key and enable and start `tailscaled`. The role supports Debian 12 and 13 and Ubuntu 22.04 and 24.04 with systemd, Ansible Core 2.19 or newer, and gathered host facts.
+Install Tailscale from its stable APT repository using a repository-scoped signing key and enable and start `tailscaled`. The role supports Debian 12 and 13 and Ubuntu 22.04, 24.04, and 26.04 with systemd, Ansible Core 2.19 or newer, and gathered host facts.
 
 ### Package and service only
 
@@ -94,7 +94,7 @@ The Molecule workflow targets these [container images](https://hub.docker.com/u/
 |container|tags|
 |---------|----|
 |[Debian](https://hub.docker.com/r/buluma/docker-molecule-images)|all|
-|[Ubuntu](https://hub.docker.com/r/buluma/docker-molecule-images)|jammy, noble|
+|[Ubuntu](https://hub.docker.com/r/buluma/docker-molecule-images)|all|
 
 The minimum version of Ansible required is 2.19.
 
