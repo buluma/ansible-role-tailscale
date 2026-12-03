@@ -1,5 +1,13 @@
 ---
 platforms:
+  - name: EL
+    versions:
+      - "10"
+      - "9"
+  - name: Fedora
+    versions:
+      - "44"
+      - "43"
   - name: Debian
     versions:
       - all
@@ -10,7 +18,7 @@ platforms:
 custom_message: !unsafe |-
   ## Usage
 
-  Install Tailscale from its stable APT repository using a repository-scoped signing key and enable and start `tailscaled`. The role supports Debian 12 and 13 and Ubuntu 22.04, 24.04, and 26.04 with systemd, Ansible Core 2.19 or newer, and gathered host facts.
+  Install Tailscale from its signed stable APT or RPM repository and enable and start `tailscaled`. The role supports Debian 12 and 13, Ubuntu 22.04, 24.04, and 26.04, Rocky Linux, AlmaLinux, and Fedora with systemd, Ansible Core 2.19 or newer, and gathered host facts. Rocky Linux and AlmaLinux use the same upstream RPM repository as Fedora.
 
   ### Package and service only
 

@@ -33,7 +33,7 @@ The machine needs to be prepared. In CI this is done using [`molecule/default/pr
 
 ## Usage
 
-Install Tailscale from its stable APT repository using a repository-scoped signing key and enable and start `tailscaled`. The role supports Debian 12 and 13 and Ubuntu 22.04, 24.04, and 26.04 with systemd, Ansible Core 2.19 or newer, and gathered host facts.
+Install Tailscale from its signed stable APT or RPM repository and enable and start `tailscaled`. The role supports Debian 12 and 13, Ubuntu 22.04, 24.04, and 26.04, Rocky Linux, AlmaLinux, and Fedora with systemd, Ansible Core 2.19 or newer, and gathered host facts. Rocky Linux and AlmaLinux use the same upstream RPM repository as Fedora.
 
 ### Package and service only
 
@@ -78,6 +78,13 @@ tailscale_tags: []
 
 - pip packages listed in [requirements.txt](https://github.com/buluma/ansible-role-tailscale/blob/master/requirements.txt).
 
+## [State of used roles](#state-of-used-roles)
+
+The following roles are used to prepare a system. You can prepare your system in another way.
+
+| Requirement | GitHub |
+|-------------|--------|
+|[buluma.bootstrap](https://galaxy.ansible.com/buluma/bootstrap)|[![Build Status GitHub](https://github.com/buluma/ansible-role-bootstrap/workflows/Ansible%20Molecule/badge.svg)](https://github.com/buluma/ansible-role-bootstrap/actions)|
 
 ## [Context](#context)
 
@@ -93,6 +100,8 @@ The Molecule workflow targets these [container images](https://hub.docker.com/u/
 
 |container|tags|
 |---------|----|
+|[EL](https://hub.docker.com/r/buluma/docker-molecule-images)|10, 9|
+|[Fedora](https://hub.docker.com/r/buluma/docker-molecule-images)|44, 43|
 |[Debian](https://hub.docker.com/r/buluma/docker-molecule-images)|all|
 |[Ubuntu](https://hub.docker.com/r/buluma/docker-molecule-images)|all|
 

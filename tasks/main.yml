@@ -3,14 +3,17 @@
   ansible.builtin.assert:
     that:
       - ansible_facts['service_mgr'] == 'systemd'
-      - ansible_facts['distribution_release'] in tailscale_supported_releases.get(ansible_facts['distribution'], [])
-    fail_msg: This role supports systemd hosts on Debian 12/13 and Ubuntu 22.04/24.04/26.04.
+      - >-
+        ansible_facts['distribution'] in ['Rocky', 'AlmaLinux', 'Fedora'] or
+        ansible_facts['distribution_release'] in tailscale_supported_releases.get(ansible_facts['distribution'], [])
+    fail_msg: This role supports Debian 12/13, Ubuntu 22.04/24.04/26.04, Rocky Linux, AlmaLinux, and Fedora with systemd.
   vars:
     tailscale_supported_releases:
       Debian: [bookworm, trixie]
       Ubuntu: [jammy, noble, resolute]
 
-- name: Install Tailscale
+- name: Install Tailscale from APT
+  when: ansible_facts['os_family'] == 'Debian'
   become: true
   vars:
     tailscale_repository_url: "https://pkgs.tailscale.com/stable/{{ ansible_facts['distribution'] | lower }}"
@@ -44,12 +47,37 @@
       register: tailscale_package
       when: not (ansible_check_mode and tailscale_repository.changed)
 
-    - name: Enable and start tailscaled
-      ansible.builtin.systemd_service:
-        name: tailscaled
-        enabled: true
-        state: started
-      when: not ansible_check_mode or not (tailscale_repository.changed or tailscale_package.changed)
+- name: Install Tailscale from RPM
+  when: ansible_facts['os_family'] == 'RedHat'
+  become: true
+  block:
+    - name: Configure the signed Tailscale RPM repository
+      ansible.builtin.get_url:
+        url: https://pkgs.tailscale.com/stable/fedora/tailscale.repo
+        dest: /etc/yum.repos.d/tailscale.repo
+        owner: root
+        group: root
+        mode: "0644"
+      register: tailscale_rpm_repository
+
+    - name: Install the Tailscale RPM package
+      ansible.builtin.package:
+        name: tailscale
+        state: present
+      register: tailscale_rpm_package
+      when: not (ansible_check_mode and tailscale_rpm_repository.changed)
+
+- name: Enable and start tailscaled
+  become: true
+  ansible.builtin.systemd_service:
+    name: tailscaled
+    enabled: true
+    state: started
+  when: >-
+    not ansible_check_mode or not (
+      tailscale_repository.changed | default(false) or tailscale_package.changed | default(false) or
+      tailscale_rpm_repository.changed | default(false) or tailscale_rpm_package.changed | default(false)
+    )
 
 - name: Enroll the Tailscale node if requested
   ansible.builtin.include_tasks: enroll.yml
