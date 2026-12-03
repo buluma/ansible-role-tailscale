@@ -1,0 +1,8 @@
+---
+#
+# Ansible managed
+#
+repository:
+  description: Install Tailscale and optionally enroll the host in a tailnet.
+  homepage: https://buluma.github.io/
+  topics: networking, tailscale, vpn, ansible, molecule, playbook

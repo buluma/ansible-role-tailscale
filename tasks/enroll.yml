@@ -1,5 +1,5 @@
 ---
-- name: Check Tailscale enrollment state
+- name: enroll | Check Tailscale enrollment state
   ansible.builtin.command:
     argv:
       - tailscale
@@ -11,7 +11,7 @@
   become: true
   check_mode: false
 
-- name: Enroll a node that requires login
+- name: enroll | Enroll a node that requires login
   when:
     - not ansible_check_mode
     - (tailscale_status.stdout | from_json).BackendState == 'NeedsLogin'
@@ -20,7 +20,7 @@
     ansible_pipelining: true
     ansible_ssh_pipelining: true
   block:
-    - name: Verify enrollment can send the key without a remote module file
+    - name: enroll | Verify enrollment can send the key without a remote module file
       ansible.builtin.assert:
         that:
           - ansible_connection | default('ssh') in ['ssh', 'ansible.builtin.ssh']
@@ -29,13 +29,13 @@
           - not lookup('ansible.builtin.config', 'DEFAULT_KEEP_REMOTE_FILES')
         fail_msg: Tailscale enrollment requires pipelined OpenSSH with sudo and remote module file retention disabled.
 
-    - name: Check that an enrollment key was supplied
+    - name: enroll | Check that an enrollment key was supplied
       ansible.builtin.assert:
         that:
           - tailscale_auth_key | default('') | trim | length > 0
       no_log: true
 
-    - name: Pass the auth key to Tailscale on standard input
+    - name: enroll | Pass the auth key to Tailscale on standard input
       ansible.builtin.command:
         argv: >-
           {{ ['tailscale', 'up', '--auth-key=file:/dev/stdin', '--timeout=60s',

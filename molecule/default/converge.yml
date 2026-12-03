@@ -1,0 +1,6 @@
+---
+- name: Converge tailscale
+  hosts: all
+  become: true
+  roles:
+    - role: ansible-role-tailscale
